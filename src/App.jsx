@@ -137,6 +137,77 @@ export default function App() {
     };
   }, []);
 
+  // ---------- рамка выделяет всё, чего касается ----------
+  const box = useRef(null); // { rect, additive, prev }
+  const shiftAtDown = useRef(false);
+  const prevSelection = useRef({});
+
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const onDown = (e) => {
+      shiftAtDown.current = e.shiftKey;
+      const api = apiRef.current;
+      prevSelection.current = api ? { ...api.getAppState().selectedElementIds } : {};
+    };
+    el.addEventListener("pointerdown", onDown, true);
+    return () => el.removeEventListener("pointerdown", onDown, true);
+  }, []);
+
+  function trackBoxSelection(elements, appState) {
+    const sel = appState.selectionElement;
+    if (sel && sel.type === "selection") {
+      const x1 = Math.min(sel.x, sel.x + sel.width);
+      const x2 = Math.max(sel.x, sel.x + sel.width);
+      const y1 = Math.min(sel.y, sel.y + sel.height);
+      const y2 = Math.max(sel.y, sel.y + sel.height);
+      box.current = { x1, y1, x2, y2, additive: shiftAtDown.current, prev: prevSelection.current };
+      return;
+    }
+    if (!box.current) return;
+    const b = box.current;
+    box.current = null;
+    if (b.x2 - b.x1 < 2 && b.y2 - b.y1 < 2) return;
+    const api = apiRef.current;
+    if (!api) return;
+
+    const live = elements.filter((e) => !e.isDeleted && !e.locked);
+    const byId = new Map(live.map((e) => [e.id, e]));
+    const bounds = (e) => {
+      if (Array.isArray(e.points) && e.points.length) {
+        const xs = e.points.map((p) => p[0]);
+        const ys = e.points.map((p) => p[1]);
+        return [e.x + Math.min(...xs), e.y + Math.min(...ys), e.x + Math.max(...xs), e.y + Math.max(...ys)];
+      }
+      return [Math.min(e.x, e.x + e.width), Math.min(e.y, e.y + e.height), Math.max(e.x, e.x + e.width), Math.max(e.y, e.y + e.height)];
+    };
+    const hit = new Set();
+    for (const e of live) {
+      const target = e.containerId && byId.has(e.containerId) ? byId.get(e.containerId) : e;
+      const [ex1, ey1, ex2, ey2] = bounds(e);
+      if (ex1 <= b.x2 && ex2 >= b.x1 && ey1 <= b.y2 && ey2 >= b.y1) hit.add(target.id);
+    }
+    if (!hit.size && !b.additive) return;
+
+    const selectedElementIds = b.additive ? { ...b.prev } : {};
+    const selectedGroupIds = {};
+    for (const id of hit) {
+      const e = byId.get(id);
+      const gid = e.groupIds && e.groupIds.length ? e.groupIds[e.groupIds.length - 1] : null;
+      if (gid) {
+        selectedGroupIds[gid] = true;
+        for (const g of live) if (g.groupIds && g.groupIds.includes(gid)) selectedElementIds[g.id] = true;
+      } else {
+        selectedElementIds[id] = true;
+      }
+    }
+    const same =
+      Object.keys(selectedElementIds).length === Object.keys(appState.selectedElementIds || {}).length &&
+      Object.keys(selectedElementIds).every((k) => appState.selectedElementIds[k]);
+    if (same) return;
+    setTimeout(() => api.updateScene({ appState: { selectedElementIds, selectedGroupIds } }), 0);
+  }
+
   // ---------- сохранение ----------
   function markDirty(id) {
     dirty.current.add(id);
@@ -194,6 +265,7 @@ export default function App() {
   }
 
   const onChange = useCallback((elements, appState, files) => {
+    trackBoxSelection(elements, appState);
     const id = currentRef.current;
     if (!id) return;
     const v = versionOf(elements);
