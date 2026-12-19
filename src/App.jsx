@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Excalidraw, MainMenu, restoreElements } from "@excalidraw/excalidraw";
 import * as store from "./store.js";
 import * as sync from "./sync.js";
+import { imageFilesFrom, insertImages } from "./images.js";
 
 const KEEP_APPSTATE = ["viewBackgroundColor", "gridSize", "gridModeEnabled", "scrollX", "scrollY", "zoom"];
 const DEFAULTS = { currentItemRoughness: 0, currentItemFontFamily: 6 };
@@ -29,6 +30,9 @@ export default function App() {
   const cfgRef = useRef(null);
   const currentRef = useRef(null);
   const knownFiles = useRef(new Set());
+  const apiRef = useRef(null);
+  const canvasRef = useRef(null);
+  const pointer = useRef(null);
 
   const visible = index.filter((b) => !b.deleted).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
@@ -97,6 +101,40 @@ export default function App() {
     const onUnload = () => flushSave();
     window.addEventListener("beforeunload", onUnload);
     return () => window.removeEventListener("beforeunload", onUnload);
+  }, []);
+
+  // ---------- пакетная вставка картинок ----------
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const onMove = (e) => (pointer.current = { x: e.clientX, y: e.clientY });
+    const onDrop = (e) => {
+      const files = imageFilesFrom(e.dataTransfer && e.dataTransfer.files);
+      if (!files.length || !apiRef.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      insertImages(apiRef.current, files, e.clientX, e.clientY);
+    };
+    const onPaste = (e) => {
+      const t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const files = imageFilesFrom(e.clipboardData && e.clipboardData.files);
+      if (!files.length || !apiRef.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const p = pointer.current;
+      const r = el.getBoundingClientRect();
+      const inside = p && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+      insertImages(apiRef.current, files, inside ? p.x : null, inside ? p.y : null);
+    };
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("drop", onDrop, true);
+    document.addEventListener("paste", onPaste, true);
+    return () => {
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("drop", onDrop, true);
+      document.removeEventListener("paste", onPaste, true);
+    };
   }, []);
 
   // ---------- сохранение ----------
@@ -171,6 +209,7 @@ export default function App() {
   // Кириллица в шрифте Nunito грузится лениво — подгружаем заранее и
   // пересчитываем ширину текстов, чтобы надписи не обрезались.
   const onApi = useCallback((api) => {
+    apiRef.current = api;
     if (!api) return;
     let tries = 0;
     const tick = () => {
@@ -305,7 +344,7 @@ export default function App() {
         </div>
       </aside>
 
-      <main className="canvas">
+      <main className="canvas" ref={canvasRef}>
         {!sidebar && (
           <button className="open-sidebar" onClick={() => setSidebar(true)} title="Список досок">☰</button>
         )}
