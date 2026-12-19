@@ -1,0 +1,86 @@
+:root {
+  --bg: #0d0f12;
+  --panel: #14171c;
+  --line: #232830;
+  --text: #e9ecef;
+  --muted: #8a929c;
+  --cyan: #19e3ff;
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+.app { display: flex; height: 100vh; overflow: hidden; }
+.sidebar { width: 248px; flex: none; background: var(--panel); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; transition: margin-left .25s ease; }
+.app.collapsed .sidebar { margin-left: -248px; }
+.canvas { flex: 1; position: relative; min-width: 0; }
+
+.brand { display: flex; align-items: center; gap: 10px; padding: 16px 14px 12px;
+  font-weight: 700; letter-spacing: .14em; font-size: 13px; }
+.brand .icon { margin-left: auto; }
+.logo { width: 18px; height: 18px; border-radius: 5px; background:
+  linear-gradient(135deg, var(--cyan) 0 45%, transparent 45%), #fff; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+.icon { background: none; border: 0; color: var(--muted); font-size: 16px; width: 26px; height: 26px;
+  border-radius: 6px; line-height: 1; }
+.icon:hover { background: #1e232a; color: var(--text); }
+
+.new { margin: 0 12px 10px; padding: 9px 12px; background: transparent; border: 1px dashed #2f3640;
+  border-radius: 9px; color: var(--muted); text-align: left; }
+.new:hover { border-color: var(--cyan); color: var(--cyan); }
+
+.list { list-style: none; margin: 0; padding: 0 8px; overflow-y: auto; flex: 1; }
+.list li { display: flex; align-items: center; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 14px; color: #c5cbd2; min-height: 36px; }
+.list li:hover { background: #1b1f25; }
+.list li.active { background: rgba(25, 227, 255, .1); color: var(--text); box-shadow: inset 2px 0 0 var(--cyan); }
+.list .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list .actions { display: none; }
+.list li:hover .actions { display: flex; }
+.list input { width: 100%; background: #0d0f12; border: 1px solid var(--cyan); color: var(--text);
+  border-radius: 6px; padding: 4px 8px; font: inherit; outline: none; }
+
+.footer { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.status { flex: 1; display: flex; align-items: center; gap: 8px; background: none; border: 0;
+  color: var(--muted); font-size: 12px; padding: 6px 4px; text-align: left; border-radius: 6px; }
+.status:hover { background: #1b1f25; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #59616b; flex: none; }
+.status.ok .dot { background: var(--cyan); }
+.status.pending .dot, .status.syncing .dot { background: #f4c542; }
+.status.syncing .dot { animation: pulse 1s infinite; }
+.status.error .dot { background: #ff5d5d; }
+.status.error { color: #ff8d8d; }
+@keyframes pulse { 50% { opacity: .3; } }
+
+.open-sidebar { position: absolute; z-index: 10; left: 12px; bottom: 64px; width: 36px; height: 36px;
+  border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 16px; }
+.open-sidebar:hover { border-color: var(--cyan); }
+
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; z-index: 100; }
+.modal { width: min(460px, 92vw); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+.modal h3 { margin: 0 0 8px; font-size: 17px; }
+.modal p { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.modal label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+.modal input { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text);
+  border-radius: 8px; padding: 9px 11px; font: inherit; outline: none; }
+.modal input:focus { border-color: var(--cyan); }
+.modal .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.modal .err { margin-top: 12px; color: #ff8d8d; font-size: 13px; }
+.primary { background: var(--cyan); color: #001318; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 600; }
+.primary:disabled { opacity: .5; cursor: default; }
+.ghost { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 9px 16px; color: var(--muted); }
+
+/* Акцент Excalidraw в цвет бренда */
+.canvas .excalidraw.theme--dark {
+  --color-primary: #19e3ff !important;
+  --color-primary-hover: #5aecff !important;
+  --color-primary-darker: #12bcd4 !important;
+  --color-primary-darkest: #0e9bb0 !important;
+  --color-primary-light: #1d3f47 !important;
+  --color-primary-light-darker: #24515b !important;
+  --color-surface-primary-container: #12363e !important;
+  --color-on-primary-container: #bff7ff !important;
+  --select-highlight-color: #19e3ff !important;
+}
