@@ -4,8 +4,8 @@ import * as store from "./store.js";
 import * as sync from "./sync.js";
 import { imageFilesFrom, insertImages } from "./images.js";
 
-const KEEP_APPSTATE = ["viewBackgroundColor", "gridSize", "gridModeEnabled", "scrollX", "scrollY", "zoom"];
-const DEFAULTS = { currentItemRoughness: 0, currentItemFontFamily: 6 };
+const KEEP_APPSTATE = ["viewBackgroundColor", "gridSize", "gridModeEnabled", "scrollX", "scrollY", "zoom", "objectsSnapModeEnabled"];
+const DEFAULTS = { currentItemRoughness: 0, currentItemFontFamily: 6, objectsSnapModeEnabled: true };
 
 const versionOf = (els) => els.reduce((a, e) => a + e.version * 31 + (e.isDeleted ? 7 : 0), els.length);
 
@@ -43,7 +43,7 @@ export default function App() {
     const files = await store.getFiles(board.fileIds || []);
     knownFiles.current = new Set(Object.keys(files));
     lastVersion.current = versionOf(board.elements || []);
-    lastBg.current = board.appState?.viewBackgroundColor || "";
+    lastBg.current = null; // первый onChange после открытия запомнит текущее состояние
     currentRef.current = id;
     setInitialData({
       elements: board.elements || [],
@@ -197,7 +197,11 @@ export default function App() {
     const id = currentRef.current;
     if (!id) return;
     const v = versionOf(elements);
-    const bg = appState.viewBackgroundColor;
+    const bg = appState.viewBackgroundColor + "|" + appState.objectsSnapModeEnabled;
+    if (lastBg.current === null) {
+      lastBg.current = bg;
+      if (v === lastVersion.current) return;
+    }
     if (v === lastVersion.current && bg === lastBg.current) return;
     lastVersion.current = v;
     lastBg.current = bg;
